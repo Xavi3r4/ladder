@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+<html lang="zh-Hant"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>爬梯子抽籤</title>
+<meta name="claude:search" content="爬梯子抽籤：線上爬梯子遊戲（阿彌陀籤、鬼腳圖、ladder lottery、amidakuji）。填入 2 到 12 位參加者和梯子底下的結果，按動物出發，看牠沿著橫線爬到終點。可以自己加橫線、蓋住橫線、套用請客或分隊等範本，並複製結果。畫面是黃色底、白色梯子板和彩色動物。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@500;700;900&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Chiron+GoRound+TC:wght@500;700;900&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffcb2e,#2a1540);--ink:light-dark(#2a1540,#fff3cf);--board:light-dark(#fffdf6,#3a2156);--line:light-dark(#2a1540,#d9c6ee);--soft:light-dark(#f6ebcd,#4b2f6b);--mute:light-dark(#665673,#cbb8df);--red:#d9301c}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 "Chiron GoRound TC","Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:clamp(16px,3vw,36px) max(3vw,16px) 48px}
+header{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:14px 24px;margin-bottom:18px}
+h1{font-size:clamp(36px,6vw,52px);font-weight:900;line-height:1.05;margin:0 0 6px}
+h2{font-size:21px;font-weight:900;margin:0 0 10px}
+p{margin:0}
+button,select,input,textarea{font:inherit;color:inherit}
+button,select{min-height:44px;border:2px solid var(--ink);border-radius:12px;background:var(--board);padding:6px 14px;font-weight:700;cursor:pointer}
+button:hover:not(:disabled){background:var(--soft)}
+button:disabled{opacity:.45;cursor:default}
+button.go{background:var(--red);border-color:var(--red);color:#fff;padding-inline:22px}
+button.go:hover:not(:disabled){background:#b92513}
+:focus-visible{outline:3px solid #2f7de1;outline-offset:2px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.grid{display:grid;gap:22px;align-items:start}
+@media(min-width:1000px){.grid{grid-template-columns:minmax(0,1fr) 310px}}
+.board{background:var(--board);border:3px solid var(--ink);border-radius:22px;overflow:hidden;box-shadow:0 8px 0 light-dark(#d99f00,#170a26)}
+.scroll{overflow-x:auto}
+.in{min-width:calc(var(--n)*66px);padding:14px 0 12px}
+.cols{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr))}
+.cols>div{padding:0 3px;text-align:center}
+.cols button{border:0;background:none;padding:0;width:54px;height:54px;border-radius:50%;display:block;margin:0 auto 4px}
+.cols button:hover:not(:disabled){background:none;transform:translateY(-3px)}
+.cols button svg{width:100%;height:100%;display:block}
+.cols input{width:100%;min-height:44px;border:2px solid transparent;border-radius:10px;background:var(--soft);text-align:center;font-weight:700;padding:4px 2px}
+.cols input:hover{border-color:var(--mute)}
+.cols input.hit{background:var(--c);color:#fff}
+#sv{display:block;width:100%;height:clamp(340px,54vh,520px);cursor:copy;touch-action:manipulation}
+#sv.lock{cursor:default}
+.tools{border-top:3px solid var(--ink);padding:12px 14px}
+aside section+section{margin-top:26px}
+ul{list-style:none;margin:0;padding:0}
+li{display:grid;grid-template-columns:34px minmax(0,1fr) minmax(0,1fr);gap:10px;align-items:center;padding:6px 0;border-bottom:2px solid light-dark(#2a154030,#ffffff28)}
+li svg{width:34px;height:34px;display:block}
+li b{font-weight:900;overflow-wrap:anywhere}li span{overflow-wrap:anywhere}
+li.wait b{font-weight:500}
+label.ck{display:flex;gap:8px;align-items:center;min-height:44px;font-weight:700;cursor:pointer}
+.ck input{width:22px;height:22px;accent-color:var(--red)}
+#msg{min-height:24px;font-weight:700;margin-top:10px}
+dialog{border:3px solid var(--ink);border-radius:20px;background:var(--board);color:var(--ink);width:min(560px,calc(100vw - 32px));padding:20px}
+dialog::backdrop{background:#2a1540b0}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+textarea{width:100%;height:240px;border:2px solid var(--mute);border-radius:12px;background:var(--soft);padding:10px;resize:vertical;display:block}
+</style></head><body>
+<main>
+<header>
+<div><h1>爬梯子</h1><p>按一隻動物讓牠出發，名字和結果都可以直接改。</p></div>
+<div class="row"><button class="go" id="all">全部出發</button><button id="skip">直接看結果</button><button id="fresh">換新梯子</button></div>
+</header>
+<div class="grid">
+<div>
+<div class="board">
+<div class="scroll" id="scr"><div class="in" id="in">
+<div class="cols" id="top"></div>
+<svg id="sv" role="img" aria-label="梯子，點兩條直線之間可以加橫線"></svg>
+<div class="cols" id="bot"></div>
+</div></div>
+<div class="tools row">
+<button id="less" aria-label="減少一人">－</button><b id="cnt" style="min-width:3.2em;text-align:center"></b><button id="more" aria-label="增加一人">＋</button>
+<button id="rand">加一條橫線</button><button id="undo">拿掉上一條</button>
+<label class="ck"><input type="checkbox" id="cover">蓋住橫線</label>
+</div>
+</div>
+<p id="msg" role="status" aria-live="polite"></p>
+</div>
+<aside>
+<section><h2>結果</h2><ul id="res"></ul><button id="copy" style="margin-top:12px">複製結果</button></section>
+<section><h2>設定</h2><div class="row">
+<select id="preset" aria-label="套用結果範本"><option value="">套用範本…</option><option value="treat">誰請客</option><option value="one">抽出一位</option><option value="team">分成兩隊</option><option value="order">排順序</option></select>
+<button id="bulk">整批輸入</button>
+<select id="speed" aria-label="速度"><option value="1">慢慢爬</option><option value="2">普通速度</option><option value="4">快快爬</option></select></div>
+<p style="margin-top:12px">每次換新梯子，每個人走到每個終點的機會都一樣。內容只存在這個瀏覽器。</p></section>
+</aside>
+</div>
+</main>
+<dialog id="dlg" aria-labelledby="dt"><h2 id="dt">整批輸入</h2><p>一行一個，2 到 12 位。結果不夠會補「沒中」。</p>
+<div class="two"><label>參加者<textarea id="bn"></textarea></label><label>結果<textarea id="bp"></textarea></label></div>
+<p id="err" role="alert" style="font-weight:700;min-height:24px"></p>
+<div class="row"><button class="go" id="ok">套用</button><button id="no">取消</button></div></dialog>
+<script>
+{
+const $=i=>document.getElementById(i),MAX=12,KEY='ladder-v1';
+const esc=s=>String(s).replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const COL=['#d9301c','#1f74d1','#1c8a4d','#b8408f','#c25a00','#6b4bd0','#0b8494','#8a5a33','#d02f68','#59730f','#4a5f86','#9c2f2f'];
+// 動物：[臉色, 耳朵, 耳內色, 口鼻色]
+const ANI=[['#f5923e','cat','#fff','#fff3e0'],['#8ec5ee','round','#d9edfb','#e8f5fd'],['#7cc96a','frog','#fff','#a9e29a'],['#fbb6cc','pig','#f08aac','#f08aac'],['#c98d56','round','#f0cfa5','#f4dcbc'],['#f4efe6','rabbit','#fbb6cc','#fff'],['#f8f8f4','round','#33263f','#fff','panda'],['#ffe066','chick','#f08c1e','#f08c1e'],['#a7a3b3','cat','#fbb6cc','#e6e3ec'],['#b4835a','rabbit','#e8c39d','#efd9bf'],['#9fb0bd','round','#e3c4cf','#5b6872'],['#e2583c','cat','#5a2417','#fff']];
+const face=i=>{const[c,e,k,m,p]=ANI[i],o='stroke="#2a1540" stroke-width="2.5" stroke-linejoin="round"',two=f=>f+`<g transform="translate(60 0) scale(-1 1)">${f}</g>`;
+const ear={cat:two(`<path d="M9 28 11 5 28 15z" fill="${c}" ${o}/><path d="M14 20 15 12 21 16z" fill="${k}"/>`),round:two(`<circle cx="14" cy="15" r="9" fill="${p?k:c}" ${o}/><circle cx="14" cy="15" r="4" fill="${k}"/>`),frog:two(`<circle cx="17" cy="15" r="9" fill="${c}" ${o}/>`),pig:two(`<path d="M10 24Q5 8 14 7q10 3 12 10z" fill="${k}" ${o}/>`),rabbit:two(`<ellipse cx="20" cy="14" rx="6.5" ry="13" fill="${c}" ${o}/><ellipse cx="20" cy="14" rx="2.5" ry="8" fill="${k}"/>`),chick:`<path d="M30 16Q20 10 24 4q5 1 6 6 2-6 7-5 1 7-7 11z" fill="${k}" ${o}/>`}[e];
+const ey=e=='frog'?16:33,ex=e=='frog'?17:20;
+return ear+`<ellipse cx="30" cy="36" rx="23" ry="20" fill="${c}" ${o}/>`+(p?two('<ellipse cx="20" cy="33" rx="6" ry="7" fill="#33263f"/>'):'')
++(e=='chick'?`<path d="M23 39h14l-7 8z" fill="${m}" ${o}/>`:e=='frog'?`<path d="M17 38q13 13 26 0" fill="none" ${o}/>`:e=='pig'?`<ellipse cx="30" cy="41" rx="9" ry="6.5" fill="${m}" ${o}/><path d="M27 39v4M33 39v4" ${o}/>`:`<ellipse cx="30" cy="43" rx="10" ry="7.5" fill="${m}"/><path d="M27 39h6l-3 3.5z" fill="#2a1540"/><path d="M25 45q2.5 3 5 0 2.5 3 5 0" fill="none" stroke="#2a1540" stroke-width="1.8" stroke-linecap="round"/>`)
++two(`<circle cx="${ex}" cy="${ey}" r="3.4" fill="${p?'#fff':'#2a1540'}"/><circle cx="${ex+1}" cy="${ey-1}" r="1.2" fill="${p?'#2a1540':'#fff'}"/><ellipse cx="13" cy="41" rx="3.5" ry="2.3" fill="#f0432b" opacity=".35"/>`)};
+const pic=i=>`<svg viewBox="0 0 60 60" aria-hidden="true">${face(i)}</svg>`;
+
+// 不偏斜的亂數
+const rnd=k=>{const a=new Uint32Array(1),lim=Math.floor(2**32/k)*k;do crypto.getRandomValues(a);while(a[0]>=lim);return a[0]%k};
+const f01=()=>rnd(1e6)/1e6;
+const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=rnd(i+1);[a[i],a[j]]=[a[j],a[i]]}return a};
+// 先抽一個完全隨機的配對，再畫出會走到那個配對的梯子，所以機率均等
+function make(n){
+  const dest=shuffle([...Array(n).keys()]),at=[...Array(n).keys()],rows=[];
+  for(let r=0,R=Math.max(4,9-n);r<R;r++){const row=[];for(let c=0;c<n-1;c++)if(rnd(100)<(n==2?60:45)){row.push(c);[at[c],at[c+1]]=[at[c+1],at[c]];c++}if(row.length)rows.push(row)}
+  // 每一格至少一條橫線，在配對排好之前補，不影響機率
+  for(const c of shuffle([...Array(n-1).keys()]))if(!rows.some(w=>w.includes(c))){rows.push([c]);[at[c],at[c+1]]=[at[c+1],at[c]]}
+  let idle=0;for(let r=0;idle<2;r++){const row=[];for(let c=r%2;c<n-1;c+=2)if(dest[at[c]]>dest[at[c+1]]){row.push(c);[at[c],at[c+1]]=[at[c+1],at[c]]}if(row.length){rows.push(row);idle=0}else idle++}
+  return rows.flatMap((row,r)=>row.map(c=>({c,y:.05+.9*(r+.5+(f01()-.5)*.5)/rows.length})));
+}
+function walk(s,rungs){
+  let c=s;const p=[[c,0]];
+  for(const r of[...rungs].sort((a,b)=>a.y-b.y))if(r.c==c||r.c==c-1){p.push([c,r.y]);c=r.c==c?c+1:c-1;p.push([c,r.y])}
+  p.push([c,1]);return{p,end:c};
+}
+window.ladder={make,walk};
+
+const PRE={treat:(i)=>i?'免費吃':'請客',one:i=>i?'沒中':'中獎',team:i=>i%2?'白隊':'紅隊',order:i=>'第'+(i+1)};
+let S;const run=new Map();let raf=0,last=0;
+const good=d=>d&&Array.isArray(d.names)&&d.names.length>1&&d.names.length<=MAX&&Array.isArray(d.prizes)&&d.prizes.length==d.names.length&&Array.isArray(d.rungs)&&Array.isArray(d.done);
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
+const N=()=>S.names.length,nm=i=>S.names[i].trim()||'玩家'+(i+1),pz=i=>S.prizes[i].trim()||'沒中';
+const say=t=>$('msg').textContent=t;
+const begun=()=>S.done.length||run.size;
+function fresh(){run.clear();S.rungs=make(N());S.done=[];save();build()}
+
+function build(){
+  const n=N();$('in').style.setProperty('--n',n);
+  $('top').innerHTML=S.names.map((_,i)=>`<div><button data-i="${i}">${pic(i)}</button><input id="n${i}" maxlength="12" autocomplete="off" aria-label="第 ${i+1} 位的名字"></div>`).join('');
+  $('bot').innerHTML=S.prizes.map((_,i)=>`<div><input id="p${i}" maxlength="16" autocomplete="off" placeholder="沒中" aria-label="第 ${i+1} 個終點的結果"></div>`).join('');
+  S.names.forEach((v,i)=>{$('n'+i).value=v;$('p'+i).value=S.prizes[i]});
+  $('cnt').textContent=n+' 人';$('cover').checked=S.cover;$('speed').value=S.speed;
+  draw();status();
+}
+function status(){
+  const n=N(),b=begun();
+  $('less').disabled=n<=2;$('more').disabled=n>=MAX;
+  $('rand').disabled=!!b;$('undo').disabled=!!b||!S.rungs.some(r=>r.u);
+  $('all').disabled=$('skip').disabled=S.done.length==n;$('copy').disabled=!S.done.length;
+  $('sv').classList.toggle('lock',!!b);
+  const hit={};S.done.forEach(i=>hit[walk(i,S.rungs).end]=i);
+  for(let i=0;i<n;i++){const e=$('p'+i);e.classList.toggle('hit',i in hit);e.style.setProperty('--c',COL[hit[i]]||'');e.readOnly=!!b;document.querySelector(`#top [data-i="${i}"]`).setAttribute('aria-label',nm(i)+'出發')}
+  $('res').innerHTML=S.names.map((_,i)=>{const d=S.done.includes(i);return`<li class="${d?'':'wait'}">${pic(i)}<span>${esc(nm(i))}</span><b>${d?esc(pz(walk(i,S.rungs).end)):run.has(i)?'正在爬':'還沒出發'}</b></li>`}).join('');
+}
+let W=0,H=0;const X=c=>(c+.5)*W/N(),Y=y=>4+y*(H-8);
+function draw(){
+  const v=$('sv');W=v.clientWidth;H=v.clientHeight;if(!W)return;
+  let h='';for(let c=0;c<N();c++)h+=`<line x1="${X(c)}" x2="${X(c)}" y1="0" y2="${H}"/>`;
+  const all=S.done.length==N()&&!run.size;
+  for(const r of S.rungs)if(!S.cover||r.u||all)h+=`<line x1="${X(r.c)}" x2="${X(r.c+1)}" y1="${Y(r.y)}" y2="${Y(r.y)}"${r.u?' stroke="#e8452c"':''}/>`;
+  v.innerHTML=`<g stroke="var(--line)" stroke-width="5" stroke-linecap="round">${h}</g><line id="gh" stroke="#e8452c" stroke-width="5" stroke-dasharray="6 8" stroke-linecap="round" visibility="hidden"/><g id="tr" fill="none" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"></g><g id="wk"></g>`;
+  paint();
+}
+function part(i,t){ // 走到比例 t 時的路線與位置
+  const q=walk(i,S.rungs).p.map(([c,y])=>[X(c),Y(y)]),len=q.slice(1).map((a,k)=>Math.hypot(a[0]-q[k][0],a[1]-q[k][1])),sum=len.reduce((a,b)=>a+b,0);
+  let left=sum*t;const o=[q[0]];
+  for(let k=0;k<len.length;k++){if(left<len[k]){const f=left/len[k];o.push([q[k][0]+(q[k+1][0]-q[k][0])*f,q[k][1]+(q[k+1][1]-q[k][1])*f]);break}o.push(q[k+1]);left-=len[k]}
+  return{o,sum,pos:o[o.length-1]};
+}
+function paint(){
+  const T=$('tr'),K=$('wk');if(!T)return;let a='',b='';
+  for(const i of new Set([...S.done,...run.keys()])){const{o,pos}=part(i,run.has(i)?run.get(i):1);
+    a+=`<polyline points="${o.map(p=>p.map(x=>x.toFixed(1)).join()).join(' ')}" stroke="${COL[i]}"/>`;
+    b+=`<g transform="translate(${pos[0]-21} ${Math.min(pos[1]-21,H-42)}) scale(.7)">${face(i)}</g>`}
+  T.innerHTML=a;K.innerHTML=b;
+}
+function tick(t){
+  const dt=Math.min(50,t-last);last=t;let fin=[];
+  for(const[i,v]of run){const nv=v+dt*.13*S.speed/part(i,1).sum;if(nv>=1)fin.push(i);else run.set(i,nv)}
+  if(run.size==1){const[[i,v]]=run,s=$('scr');if(s.scrollWidth>s.clientWidth+2)s.scrollLeft=part(i,v).pos[0]-s.clientWidth/2}
+  if(fin.length)finish(fin);else paint();
+  raf=run.size?requestAnimationFrame(tick):0;
+}
+function finish(a){
+  a.forEach(i=>{run.delete(i);if(!S.done.includes(i))S.done.push(i)});save();draw();status();
+  const i=a[a.length-1];say(S.done.length==N()&&!run.size&&N()>1&&a.length>1?'全部到終點了。':`${nm(i)}：${pz(walk(i,S.rungs).end)}`);
+}
+function go(a){
+  a=a.filter(i=>!run.has(i));if(!a.length)return;
+  if(matchMedia('(prefers-reduced-motion:reduce)').matches)return finish(a);
+  a.forEach(i=>run.set(i,0));say(a.length>1?'大家出發了。':nm(a[0])+'出發了。');status();paint();
+  if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}
+}
+const rest=()=>S.names.map((_,i)=>i).filter(i=>!S.done.includes(i));
+
+// 自己加橫線：點到太近的位置就移到最近的空位
+const G=.016;
+function slot(c,y){
+  const near=S.rungs.filter(r=>Math.abs(r.c-c)<2);
+  for(let d=0;d<1;d+=.004)for(const s of[y-d,y+d])if(s>.03&&s<.97&&near.every(r=>Math.abs(r.y-s)>=G))return s;
+  return null;
+}
+function add(c,y){const s=slot(c,y);if(s==null)return say('這裡已經滿了，換一格試試。');S.rungs.push({c,y:s,u:1});save();draw();status();say('加了一條橫線，再點一下可以拿掉。')}
+const spot=e=>{const b=$('sv').getBoundingClientRect(),c=Math.floor((e.clientX-b.left)/(W/N())-.5);return{c:Math.max(0,Math.min(N()-2,c)),y:(e.clientY-b.top-4)/(H-8)}};
+$('sv').onclick=e=>{
+  if(begun())return say('已經出發了，換新梯子才能再加橫線。');
+  const{c,y}=spot(e),k=S.rungs.findIndex(r=>r.u&&r.c==c&&Math.abs(r.y-y)*H<12);
+  if(k>=0){S.rungs.splice(k,1);save();draw();status();return say('拿掉了一條橫線。')}
+  add(c,y);
+};
+$('sv').onpointermove=e=>{const g=$('gh');if(e.pointerType!='mouse'||begun()||!g)return;const{c,y}=spot(e);for(const[k,v]of Object.entries({x1:X(c),x2:X(c+1),y1:Y(y),y2:Y(y),visibility:'visible'}))g.setAttribute(k,v)};
+$('sv').onpointerleave=()=>$('gh')?.setAttribute('visibility','hidden');
+$('rand').onclick=()=>add(rnd(N()-1),.05+f01()*.9);
+$('undo').onclick=()=>{const k=S.rungs.findLastIndex(r=>r.u);if(k>=0){S.rungs.splice(k,1);save();draw();status();say('拿掉了一條橫線。')}};
+
+$('top').onclick=e=>{const b=e.target.closest('button');if(b)go([+b.dataset.i])};
+$('in').addEventListener('input',e=>{const m=/^([np])(\d+)$/.exec(e.target.id);if(!m)return;S[m[1]=='n'?'names':'prizes'][+m[2]]=e.target.value;if(m[1]=='p')S.pre='';save();status()});
+$('all').onclick=()=>go(rest());
+$('skip').onclick=()=>finish(rest());
+$('fresh').onclick=()=>{fresh();say('換了一副新梯子。')};
+const size=d=>{if(d>0){const i=N();S.names.push('玩家'+(i+1));S.prizes.push(S.pre?PRE[S.pre](i):'沒中')}else{S.names.pop();S.prizes.pop()}fresh();say('人數變了，梯子也重畫了。')};
+$('more').onclick=()=>N()<MAX&&size(1);$('less').onclick=()=>N()>2&&size(-1);
+$('cover').onchange=e=>{S.cover=e.target.checked;save();draw()};
+$('speed').onchange=e=>{S.speed=+e.target.value;save()};
+$('preset').onchange=e=>{const k=e.target.value;e.target.value='';if(!PRE[k])return;S.pre=k;S.prizes=S.names.map((_,i)=>PRE[k](i));fresh();say('範本套用好了，梯子也換新的了。')};
+$('bulk').onclick=()=>{$('bn').value=S.names.join('\n');$('bp').value=S.prizes.join('\n');$('err').textContent='';$('dlg').showModal()};
+$('no').onclick=()=>$('dlg').close();
+$('ok').onclick=()=>{
+  const f=(id,m)=>$(id).value.split('\n').map(s=>s.trim().slice(0,m)).filter(Boolean),a=f('bn',12),b=f('bp',16);
+  if(a.length<2||a.length>MAX)return $('err').textContent=`參加者要 2 到 ${MAX} 位，現在是 ${a.length} 位。`;
+  if(b.length>a.length)return $('err').textContent=`結果有 ${b.length} 個，比參加者多，請刪掉 ${b.length-a.length} 個。`;
+  while(b.length<a.length)b.push('沒中');
+  S.names=a;S.prizes=b;S.pre='';$('dlg').close();fresh();say('名單更新了，梯子也換新的了。');
+};
+$('copy').onclick=async()=>{
+  const t='爬梯子結果\n'+S.names.map((_,i)=>S.done.includes(i)?`${nm(i)}：${pz(walk(i,S.rungs).end)}`:'').filter(Boolean).join('\n');
+  try{await navigator.clipboard.writeText(t);say('結果複製好了。')}catch{say('瀏覽器不讓我複製，請直接選取結果文字。')}
+};
+const ro=new ResizeObserver(()=>{if(S)draw()});
+function start(d){
+  if(S)return;let old;try{old=JSON.parse(localStorage.getItem(KEY))}catch{}
+  S=good(d)?d:good(old)?old:{names:['小安','阿哲','美美','大熊','小雨'],prizes:[],rungs:[],done:[],cover:false,speed:2,pre:'treat'};
+  if(!S.prizes.length){S.prizes=S.names.map((_,i)=>PRE.treat(i));S.rungs=make(N());say('名字是範例，改成你們的就能開始。')}
+  build();ro.observe($('sv'));
+}
+const hot=window.claude?.hot;hot?.snapshot?.(()=>S);
+if(hot?.ready)hot.ready(start);else start(hot?.data??{});
+}
+</script></body></html>
